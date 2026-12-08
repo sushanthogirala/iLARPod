@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#333537">
-<title>iLarpod</title>
+<title>iLARPod</title>
 <style>
 * {
 box-sizing: border-box;
@@ -1620,15 +1620,253 @@ box-shadow: 0 1px 4px #0005;
 box-shadow: inset 0 1px 3px #0003,0 0 0 2px #ffffff25;
 }
 
+/* Switch between the original landscape player and a classic vertical iPod. */
+
+.orientation-control {
+left: max(22px,env(safe-area-inset-left));
+right: auto;
+}
+
+.orientation-control .appearance-toggle svg {
+stroke-linejoin: round;
+}
+
+.orientation-control .appearance-toggle[aria-pressed="true"] svg {
+transform: rotate(90deg);
+}
+
+/* The original device stays the same size. Only the angle changes. */
+body {
+--player-width: min(92vw,calc((100vw - 12px) / 1.106),750px);
+padding: 16px 0;
+}
+
+.stage {
+width: var(--player-width);
+height: calc(var(--player-width) / 2.12);
+display: grid;
+place-items: center;
+transition: height 850ms cubic-bezier(.4,.05,.2,1);
+}
+
+.stage .device {
+grid-area: 1 / 1;
+transform-origin: center;
+transform: rotate(0deg);
+}
+
+.device[data-finish][data-finish] {
+transition: --case-hi 480ms var(--ease-out),--case-mid 480ms var(--ease-out),--case-low 480ms var(--ease-out),--wheel-mid 480ms var(--ease-out),--wheel-edge 480ms var(--ease-out),--wheel-ink 480ms var(--ease-out),--center-mid 480ms var(--ease-out),--center-edge 480ms var(--ease-out),box-shadow 300ms var(--ease-out),transform 850ms cubic-bezier(.4,.05,.2,1);
+}
+
+body[data-orientation="portrait"] .stage {
+height: var(--player-width);
+}
+
+body[data-orientation="portrait"] .stage .device {
+transform: rotate(90deg);
+}
+
+.device.turning {
+pointer-events: none;
+will-change: transform;
+}
+
+body.orientation-moving {
+overflow-x: clip;
+}
+
+@media(max-width:500px) {
+body {
+--player-width: min(96vw,calc((100vw - 12px) / 1.106));
+}
+}
+
+.orientation-control .appearance-toggle:disabled {
+opacity: 1;
+cursor: default;
+}
+
+@media(max-width:500px) {
+.orientation-control {
+left: 12px;
+right: auto;
+}
+}
+
 @media(prefers-reduced-motion:reduce) {
 *,*::before,*::after {
 transition: none!important;
 animation: none!important;
 }
 }
+/* Keep the LCD glass and wheel physically unchanged while their interface stays upright. */
+.screen-window {
+position: relative;
+width: 100%;
+height: 100%;
+container-type: size;
+overflow: hidden;
+border-radius: calc(var(--player-width) * .011);
+background: var(--art-mid);
+}
+
+.screen-window .screen {
+position: absolute;
+left: 50%;
+top: 50%;
+width: 100cqw;
+height: 100cqh;
+border-radius: calc(var(--player-width) * .011);
+clip-path: none;
+transform: translate(-50%,-50%) rotate(0deg);
+transform-origin: center;
+transition: width 850ms cubic-bezier(.4,.05,.2,1),height 850ms cubic-bezier(.4,.05,.2,1),transform 850ms cubic-bezier(.4,.05,.2,1);
+}
+
+.screen-window {
+transition: --art-light 420ms var(--ease-out),--art-mid 420ms var(--ease-out),--art-dark 420ms var(--ease-out),--art-progress 420ms var(--ease-out);
+}
+
+.device .wheel {
+transform: rotate(0deg);
+transform-origin: center;
+transition: transform 850ms cubic-bezier(.4,.05,.2,1),box-shadow 120ms ease-out;
+}
+
+body[data-orientation="portrait"] .screen-window .screen {
+width: 100cqh;
+height: 100cqw;
+transform: translate(-50%,-50%) rotate(-90deg);
+}
+
+body[data-orientation="portrait"] .device .wheel {
+transform: rotate(-90deg);
+}
+
+/* The LCD glass is one continuous surface throughout the physical turn. */
+.screen-window {
+background: radial-gradient(ellipse at 16% 45%,var(--art-light) 0%,var(--art-mid) 39%,var(--art-dark) 100%);
+box-shadow: inset 0 0 10px #121c24a0;
+}
+
+.screen-window:has(.library.active) {
+background: linear-gradient(#dbe7ed,#b1c5d2);
+}
+
+.screen-window::after {
+content: "";
+position: absolute;
+inset: 0;
+border: 1px solid #a3b3b77a;
+border-radius: inherit;
+box-shadow: inset 0 0 10px #121c2440;
+background: linear-gradient(155deg,#ffffff16,transparent 38%,#fff0 74%,#00000015);
+pointer-events: none;
+z-index: 15;
+}
+
+.screen-window .screen {
+background: transparent;
+border: 0;
+box-shadow: none;
+border-radius: 0;
+transition: none;
+}
+
+.screen-window .screen::after {
+display: none;
+}
+
+.screen-window .library {
+background: transparent;
+}
+
+/* Drive the three moving parts from the same animation clock. */
+.stage {
+transition: none;
+}
+
+.device[data-finish][data-finish] {
+transition: --case-hi 480ms var(--ease-out),--case-mid 480ms var(--ease-out),--case-low 480ms var(--ease-out),--wheel-mid 480ms var(--ease-out),--wheel-edge 480ms var(--ease-out),--wheel-ink 480ms var(--ease-out),--center-mid 480ms var(--ease-out),--center-edge 480ms var(--ease-out),box-shadow 300ms var(--ease-out);
+}
+
+.device .wheel {
+transition: box-shadow 120ms ease-out;
+}
+
+body.orientation-moving .stage {
+height: var(--turn-stage-height);
+}
+
+body.orientation-moving .stage .device {
+transform: rotate(var(--turn-angle));
+}
+
+body.orientation-moving .device .wheel {
+transform: rotate(calc(-1 * var(--turn-angle)));
+}
+
+/* Reorient the LCD as an edge-to-edge surface, never as a floating card. */
+body.orientation-moving .screen-window .screen {
+opacity: var(--turn-lcd-visibility,1);
+will-change: opacity,transform;
+}
+
+/* Reflow only the information inside the original LCD, not the LCD itself. */
+body[data-orientation="portrait"] .now {
+padding: 5% 5% 4%;
+gap: 3%;
+}
+
+body[data-orientation="portrait"] .track-main {
+flex-direction: column;
+justify-content: center;
+gap: 4%;
+}
+
+body[data-orientation="portrait"] .cover {
+width: 67%;
+max-height: 64%;
+object-fit: cover;
+}
+
+body[data-orientation="portrait"] .track-text {
+flex: 0 1 auto;
+width: 100%;
+text-align: center;
+min-height: 0;
+}
+
+body[data-orientation="portrait"] .track-title {
+font-size: 7.4cqw;
+-webkit-line-clamp: 2;
+}
+
+body[data-orientation="portrait"] .track-artist {
+font-size: 5.8cqw;
+margin-top: 2%;
+}
+
+body[data-orientation="portrait"] .track-album {
+font-size: 4.5cqw;
+margin-top: 2%;
+}
+
+body[data-orientation="portrait"] .track-menu {
+width: 60%;
+}
+
 </style>
 </head>
-<body data-background="silver">
+<body data-background="silver" data-orientation="landscape">
+<div class="appearance orientation-control">
+<button class="appearance-toggle" id="orientationToggle" type="button" aria-label="Vertical layout" aria-pressed="false" title="Switch to vertical layout">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M20.5 10a8.5 8.5 0 1 0-2.3 8M20.5 4v6h-6"/>
+</svg>
+</button>
+</div>
 <aside class="appearance" id="appearance" aria-label="Appearance settings">
 <button class="appearance-toggle" id="appearanceToggle" aria-label="Appearance menu" aria-expanded="false" aria-controls="appearancePanel">
 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1709,12 +1947,13 @@ animation: none!important;
 <main class="stage" aria-label="iPod music player">
 <div class="device" id="device" data-finish="black">
 <div class="screen-frame">
+<div class="screen-window" id="screenWindow">
 <div class="screen" id="screen">
 <section class="view empty active" id="emptyView" aria-label="Import music">
 <svg class="empty-icon" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
 <path d="M19 10v23a8 8 0 1 1-4-7V9l27-5v25a8 8 0 1 1-4-7V7z"/>
 </svg>
-<h1>Your iPod</h1>
+<h1>Add Music</h1>
 <p>we larpin ipod now</p>
 <button class="import-btn" id="firstImport">＋ Import music</button>
 <p>or drop audio files here</p>
@@ -1767,6 +2006,7 @@ animation: none!important;
 <button type="submit">Save</button>
 </div>
 </form>
+</div>
 </div>
 </div>
 </div>
@@ -1844,45 +2084,127 @@ $('back').onclick = () => show(current >= 0 ? 'now' : 'empty');
 // while a luminance cap keeps the white LCD lettering legible.
 
 function artworkFor(t) { return t?.artUrl || ''; }
-const paletteCache = new Map();
+const artVisualCache = new Map();
 const paletteKeys = ['--art-light', '--art-mid', '--art-dark', '--art-progress'];
+const appearanceColors = ['black', 'silver', 'purple', 'lightblue', 'neongreen', 'yellow', 'orange', 'red', 'pink'];
+const manualAppearance = { finish: 'black', background: 'silver' };
+let themeTrack = null, themeUrl = '', paletteRequest = 0;
+const themeOverrides = new Set();
 
-function applyPalette(colors) { const el = $('screen'); paletteKeys.forEach((key, i) => colors ? el.style.setProperty(key, colors[i]) : el.style.removeProperty(key)); }
+function applyPalette(colors) { const el = $('screenWindow'); paletteKeys.forEach((key, i) => colors ? el.style.setProperty(key, colors[i]) : el.style.removeProperty(key)); }
 
+function rgb(values) { return `rgb(${values.map(v => Math.max(0, Math.min(255, Math.round(v)))).join(',')})`; }
+function luminance(values) { return .2126 * values[0] + .7152 * values[1] + .0722 * values[2]; }
 function extractPalette(img) { const canvas = document.createElement('canvas'); canvas.width = 40; canvas.height = 40; const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, 40, 40); const pixels = ctx.getImageData(0, 0, 40, 40).data; let sums = [0, 0, 0], total = 0; for (let i = 0; i < pixels.length; i += 4) {
-const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]], max = Math.max(...rgb), min = Math.min(...rgb);
+const color = [pixels[i], pixels[i + 1], pixels[i + 2]], max = Math.max(...color), min = Math.min(...color);
 if (pixels[i + 3] < 128)
 continue;
 const sat = max ? (max - min) / max : 0;
 const weight = (.65 + sat * .85) * (max < 22 ? .45 : 1);
 for (let c = 0; c < 3; c++)
-sums[c] += rgb[c] * weight;
+sums[c] += color[c] * weight;
 total += weight;
 } if (!total)
-return null; const base = sums.map(v => v / total); const lum = .2126 * base[0] + .7152 * base[1] + .0722 * base[2]; const mix = (target, gray, amount = 0) => { let c = base.map(v => v * (1 - amount) + gray * amount); const l = .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; if (l > target)
-c = c.map(v => v * target / l);
-else if (l < target)
-c = c.map(v => v + (255 - v) * (target - l) / (255 - l)); return `rgb(${c.map(v => Math.max(0, Math.min(255, Math.round(v)))).join(',')})`; }; return [mix(145, 155, .22), mix(99, 105, .12), mix(61, 55, .16), mix(184, 190, .28)]; }
+return null; const base = sums.map(v => v / total); const blend = (target, gray, amount = 0) => { let color = base.map(v => v * (1 - amount) + gray * amount); const value = luminance(color); if (value > target)
+color = color.map(v => v * target / value);
+else if (value < target)
+color = color.map(v => v + (255 - v) * (target - value) / (255 - value)); return rgb(color); }; return [blend(145, 155, .22), blend(99, 105, .12), blend(61, 55, .16), blend(184, 190, .28)]; }
 
-async function updatePalette(url) { if (!url) {
+// Classify each visible pixel by color family, including neutral shades.
+// Bright and dark shades of a hue belong to the same menu color.
+function matchAppearanceColor(color) {
+const [r, g, b] = color.map(v => v / 255);
+const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min;
+const light = (max + min) / 2;
+const sat = max ? delta / max : 0;
+if (max <= .085) return 'black';
+if (delta <= .04 || sat <= .13)
+return light < .46 ? 'black' : 'silver';
+let hue = max === r ? (g - b) / delta : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+hue = (hue * 60 + 360) % 360;
+// Pale reds are pink; saturated blues include navy and royal blue.
+if ((hue >= 345 || hue < 10) && light >= .70) return 'pink';
+if (hue < 16 || hue >= 345) return 'red';
+if (hue < 45) return 'orange';
+if (hue < 75) return 'yellow';
+if (hue < 165) return 'neongreen';
+if (hue < 255) return 'lightblue';
+if (hue < 292) return 'purple';
+return 'pink';
+}
+
+// Rank the menu colors by actual visible area, never by brightness or vibrancy.
+function rankArtworkColors(pixels) {
+const counts = Object.fromEntries(appearanceColors.map(color => [color, 0]));
+for (let i = 0; i < pixels.length; i += 4) {
+const alpha = pixels[i + 3];
+if (!alpha) continue;
+const color = matchAppearanceColor([pixels[i], pixels[i + 1], pixels[i + 2]]);
+counts[color] += alpha;
+}
+return appearanceColors.filter(color => counts[color] > 0).sort((a, b) => counts[b] - counts[a]);
+}
+
+function extractArtTheme(img) {
+const canvas = document.createElement('canvas');
+const width = img.naturalWidth || img.width;
+const height = img.naturalHeight || img.height;
+if (!width || !height) return null;
+const scale = Math.min(1, 256 / Math.max(width, height));
+canvas.width = Math.max(1, Math.round(width * scale));
+canvas.height = Math.max(1, Math.round(height * scale));
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+// Nearest-neighbor sampling avoids creating mixed colors at sharp boundaries.
+ctx.imageSmoothingEnabled = false;
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+const ranked = rankArtworkColors(pixels);
+if (!ranked.length) return null;
+// If the artwork contains only one color family, use it for both surfaces.
+// Never invent a second color or discard a real one because it covers a small area.
+return { finish: ranked[0], background: ranked[1] || ranked[0] };
+}
+
+function applyArtTheme(theme) {
+for (const setting of ['finish', 'background']) {
+if (!themeOverrides.has(setting))
+setAppearance(setting, theme ? theme[setting] : manualAppearance[setting], false);
+}
+}
+
+async function updatePalette(url) {
+const track = tracks[current] || null;
+if (themeTrack !== track || themeUrl !== url) {
+themeTrack = track;
+themeUrl = url;
+themeOverrides.clear();
+}
+const request = ++paletteRequest;
+if (!url) {
 applyPalette(null);
+applyArtTheme(null);
 return;
-} if (paletteCache.has(url)) {
-applyPalette(paletteCache.get(url));
-return;
-} try {
+}
+try {
+let cached = artVisualCache.get(url);
+if (!cached) {
 const img = new Image();
 img.src = url;
 await img.decode();
-const colors = extractPalette(img);
-paletteCache.set(url, colors);
-if (artworkFor(tracks[current]) === url)
-applyPalette(colors);
+cached = { palette: extractPalette(img), theme: extractArtTheme(img) };
+if (request !== paletteRequest || tracks[current] !== track || artworkFor(track) !== url) return;
+artVisualCache.set(url, cached);
+}
+if (request !== paletteRequest || tracks[current] !== track || artworkFor(track) !== url) return;
+applyPalette(cached.palette);
+applyArtTheme(cached.theme);
 }
 catch {
-if (artworkFor(tracks[current]) === url)
+if (request !== paletteRequest || tracks[current] !== track || artworkFor(track) !== url) return;
 applyPalette(null);
-} }
+applyArtTheme(null);
+}
+}
 
 function refreshArtwork() { const url = artworkFor(tracks[current]); $('cover').classList.toggle('hidden', !url); $('placeholder').classList.toggle('hidden', !!url); if (url)
 $('cover').src = url;
@@ -1891,30 +2213,36 @@ $('cover').removeAttribute('src'); updatePalette(url); if (view === 'library')
 renderLibrary(); }
 // Appearance choices are separate, and survive a reload when storage is available.
 
-function setAppearance(setting, value) { const options = ['black', 'silver', 'purple', 'lightblue', 'neongreen', 'yellow', 'orange', 'red', 'pink']; if (value === 'white')
-value = 'silver'; if (!options.includes(value))
-value = setting === 'finish' ? 'black' : 'silver'; if (setting === 'finish')
-$('device').dataset.finish = value;
-else
-document.body.dataset.background = value; for (const b of document.querySelectorAll(`[data-setting="${setting}"]`))
-b.setAttribute('aria-pressed', String(b.dataset.value === value)); try {
+function setAppearance(setting, value, manual = true) {
+if (value === 'white') value = 'silver';
+if (!appearanceColors.includes(value)) value = setting === 'finish' ? 'black' : 'silver';
+if (setting === 'finish') $('device').dataset.finish = value;
+else document.body.dataset.background = value;
+for (const b of document.querySelectorAll(`[data-setting="${setting}"]`))
+b.setAttribute('aria-pressed', String(b.dataset.value === value));
+if (!manual) return;
+manualAppearance[setting] = value;
+themeOverrides.add(setting);
+try {
 localStorage.setItem('ipod-' + setting, value);
 }
-catch { } }
+catch { }
+}
 for (const setting of ['finish', 'background']) {
 let value;
 try {
 value = localStorage.getItem('ipod-' + setting);
 }
 catch { }
-setAppearance(setting, value || (setting === 'finish' ? 'black' : 'silver'));
+setAppearance(setting, value || manualAppearance[setting]);
 }
+themeOverrides.clear();
 
 function openAppearance(open) { panelState($('appearancePanel'), open); $('appearanceToggle').setAttribute('aria-expanded', String(open)); }
 $('appearanceToggle').onclick = () => openAppearance($('appearancePanel').classList.contains('hidden'));
 for (const b of document.querySelectorAll('.appearance-option[data-setting]'))
 b.onclick = () => setAppearance(b.dataset.setting, b.dataset.value);
-$('randomAppearance').onclick = () => { const colors = ['black', 'silver', 'purple', 'lightblue', 'neongreen', 'yellow', 'orange', 'red', 'pink']; const pick = old => { const candidates = colors.filter(c => c !== old); return candidates[Math.floor(Math.random() * candidates.length)]; }; setAppearance('finish', pick($('device').dataset.finish)); setAppearance('background', pick(document.body.dataset.background)); motion($('randomAppearance').querySelector('svg'), [{ transform: 'rotate(-14deg) scale(.85)' }, { transform: 'rotate(0) scale(1)' }], 280); };
+$('randomAppearance').onclick = () => { const colors = appearanceColors; const pick = old => { const candidates = colors.filter(c => c !== old); return candidates[Math.floor(Math.random() * candidates.length)]; }; setAppearance('finish', pick($('device').dataset.finish)); setAppearance('background', pick(document.body.dataset.background)); motion($('randomAppearance').querySelector('svg'), [{ transform: 'rotate(-14deg) scale(.85)' }, { transform: 'rotate(0) scale(1)' }], 280); };
 document.addEventListener('pointerdown', e => { if (!$('appearance').contains(e.target))
 openAppearance(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('appearancePanel').classList.contains('hidden')) {
@@ -2012,7 +2340,7 @@ rowFor(menuId)?.querySelector('.row-more')?.setAttribute('aria-expanded', 'false
 function positionTrackMenu() { const row = rowFor(menuId); if (!row) {
 closeTrackMenu();
 return;
-} const r = row.getBoundingClientRect(), screen = $('screen').getBoundingClientRect(), bounds = list.getBoundingClientRect(); if (r.bottom <= bounds.top || r.top >= bounds.bottom) {
+} const r = layoutBounds(row), screen = layoutBounds($('screen')), bounds = layoutBounds(list); if (r.bottom <= bounds.top || r.top >= bounds.bottom) {
 closeTrackMenu();
 return;
 } const h = trackMenu.offsetHeight; let top = r.bottom - screen.top; if (top + h > screen.height - 3)
@@ -2072,7 +2400,7 @@ refreshArtwork();
 else if (view === 'library')
 renderLibrary();
 if (old) {
-paletteCache.delete(old);
+artVisualCache.delete(old);
 URL.revokeObjectURL(old);
 }
 await persistTrack(t);
@@ -2090,19 +2418,19 @@ return; const c = tracks[current], sel = tracks[selected]; tracks.splice(to, 0, 
 function saveOrder() { const order = tracks.map(t => t.id); settingsOp('readwrite', s => s.put(order, 'trackOrder')).catch(() => notify('Order is available for this session only.', true)); }
 
 function startDrag(e, id) { if (e.button !== 0 || dragState || importing)
-return; e.preventDefault(); closeTrackMenu(); dragState = { id, pointer: e.pointerId, start: e.clientY, y: e.clientY, moved: false, original: tracks.map(t => t.id) }; list.setPointerCapture(e.pointerId); }
+return; e.preventDefault(); closeTrackMenu(); dragState = { id, pointer: e.pointerId, start: layoutPointerY(e), y: layoutPointerY(e), moved: false, original: tracks.map(t => t.id) }; list.setPointerCapture(e.pointerId); }
 
 function dragStep() { if (!dragState?.moved)
-return; const bounds = list.getBoundingClientRect(), y = dragState.y, edge = Math.min(24, bounds.height * .2); if (y < bounds.top + edge)
+return; const bounds = layoutBounds(list), y = dragState.y, edge = Math.min(24, bounds.height * .2); if (y < bounds.top + edge)
 list.scrollTop -= Math.ceil((bounds.top + edge - y) / 4);
 else if (y > bounds.bottom - edge)
 list.scrollTop += Math.ceil((y - (bounds.bottom - edge)) / 4); const rows = [...list.querySelectorAll('.song-row')], from = tracks.findIndex(t => t.id === dragState.id); if (from < 0)
-return; let to = rows.findIndex(r => y < r.getBoundingClientRect().top + r.getBoundingClientRect().height / 2); if (to < 0)
+return; let to = rows.findIndex(r => y < layoutBounds(r).top + layoutBounds(r).height / 2); if (to < 0)
 to = rows.length; if (to > from)
 to--; to = Math.max(0, Math.min(rows.length - 1, to)); if (to !== from)
 moveTrack(from, to); dragFrame = requestAnimationFrame(dragStep); }
 list.addEventListener('pointermove', e => { if (!dragState || e.pointerId !== dragState.pointer)
-return; dragState.y = e.clientY; if (!dragState.moved && Math.abs(e.clientY - dragState.start) > 4) {
+return; dragState.y = layoutPointerY(e); if (!dragState.moved && Math.abs(dragState.y - dragState.start) > 4) {
 dragState.moved = true;
 list.classList.add('is-reordering');
 rowFor(dragState.id)?.classList.add('reordering');
@@ -2590,7 +2918,7 @@ function settingsOp(mode, fn) { return dbOp(mode, fn, 'settings'); }
 function runtimeTrack(t) { return { ...t, url: URL.createObjectURL(t.file), artUrl: t.art ? URL.createObjectURL(t.art) : '' }; }
 
 function revoke(t) { URL.revokeObjectURL(t.url); if (t.artUrl) {
-paletteCache.delete(t.artUrl);
+artVisualCache.delete(t.artUrl);
 URL.revokeObjectURL(t.artUrl);
 } }
 const ready = (async () => { db = await openDB(); if (!db)
@@ -2651,7 +2979,7 @@ window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 
 async function removeTrack(id) { closeTrackMenu(); if (importing)
-return; const oldPositions = new Map([...list.querySelectorAll('.song-row')].map(r => [r.dataset.id, r.getBoundingClientRect().top])); const i = tracks.findIndex(t => t.id === id); if (i < 0)
+return; const oldPositions = new Map([...list.querySelectorAll('.song-row')].map(r => [r.dataset.id, layoutBounds(r).top])); const i = tracks.findIndex(t => t.id === id); if (i < 0)
 return; const t = tracks[i], wasCurrent = i === current, wasPlaying = !audio.paused, selection = tracks[selected]; if (wasCurrent) {
 audio.pause();
 audio.removeAttribute('src');
@@ -2663,9 +2991,9 @@ loadTrack(Math.min(i, tracks.length - 1), wasPlaying);
 else if (i < current)
 current--; if (!tracks.length) {
 current = -1;
-applyPalette(null);
+updatePalette('');
 } renderLibrary(); for (const r of list.querySelectorAll('.song-row')) {
-const old = oldPositions.get(r.dataset.id), dy = old === undefined ? 0 : old - r.getBoundingClientRect().top;
+const old = oldPositions.get(r.dataset.id), dy = old === undefined ? 0 : old - layoutBounds(r).top;
 if (Math.abs(dy) > 1)
 motion(r, [{ transform: `translateY(${dy}px)`, opacity: .7 }, { transform: 'translateY(0)', opacity: 1 }], 240);
 } motion(list.querySelector('.library-empty'), [{ opacity: 0 }, { opacity: 1 }], 220); try {
@@ -2675,6 +3003,96 @@ saveOrder();
 catch {
 notify('Could not update saved library.', true);
 } }
+// Rotate the live player at fixed dimensions, with upright controls and LCD content.
+const orientationToggle = $('orientationToggle');
+let portrait = false;
+let orientationTransition = false;
+
+function setOrientation(vertical) {
+portrait = vertical;
+document.body.dataset.orientation = vertical ? 'portrait' : 'landscape';
+orientationToggle.setAttribute('aria-pressed', String(vertical));
+orientationToggle.title = vertical ? 'Switch to horizontal layout' : 'Switch to vertical layout';
+orientationToggle.setAttribute('aria-label', orientationToggle.title);
+try {
+localStorage.setItem('ipod-orientation', document.body.dataset.orientation);
+}
+catch { }
+}
+
+try {
+setOrientation(localStorage.getItem('ipod-orientation') === 'portrait');
+}
+catch { }
+
+// The LCD interface stays upright, so viewport coordinates work in both orientations.
+function layoutBounds(element) {
+return element.getBoundingClientRect();
+}
+
+function layoutPointerY(event) {
+return event.clientY;
+}
+
+// The LCD remains flush with its bezel until the orientation handoff.
+// Only the interface briefly dims while it reflows; the physical device never fades.
+function turnPlayer(next) {
+if (orientationTransition || next === portrait) return;
+if (reducedMotion()) {
+setOrientation(next);
+return;
+}
+orientationTransition = true;
+orientationToggle.disabled = true;
+const body = document.body;
+const start = portrait ? 1 : 0;
+const end = next ? 1 : 0;
+const props = ['--turn-angle','--turn-stage-height','--turn-lcd-visibility'];
+const set = (name, value) => body.style.setProperty(name, value);
+const smooth = x => x * x * (3 - 2 * x);
+const clamp = x => Math.max(0,Math.min(1,x));
+const draw = progress => {
+const t = smooth(progress);
+const p = start + (end - start) * t;
+const angle = p * Math.PI / 2;
+set('--turn-angle', `${p * 90}deg`);
+set('--turn-stage-height', `${device.offsetWidth * Math.sin(angle) + device.offsetHeight * Math.cos(angle)}px`);
+// At the midpoint the LCD changes its logical orientation at zero content opacity.
+// Both layouts cover the entire glass, so header/footer never detach from the edges.
+const visibility = smooth(clamp(Math.abs(progress - .5) / .14));
+set('--turn-lcd-visibility', visibility);
+body.dataset.orientation = (progress < .5 ? start : end) ? 'portrait' : 'landscape';
+};
+draw(0);
+body.classList.add('orientation-moving');
+device.classList.add('turning');
+const began = performance.now();
+const finish = () => {
+setOrientation(next);
+body.classList.remove('orientation-moving');
+device.classList.remove('turning');
+props.forEach(name => body.style.removeProperty(name));
+orientationToggle.disabled = false;
+orientationTransition = false;
+};
+const frame = now => {
+const progress = clamp((now - began) / 850);
+draw(progress);
+if (progress < 1) requestAnimationFrame(frame);
+else finish();
+};
+requestAnimationFrame(frame);
+}
+
+orientationToggle.onclick = () => {
+if (orientationTransition) return;
+openAppearance(false);
+closeTrackMenu();
+closeEdit();
+if (dragState) finishDrag(true);
+turnPlayer(!portrait);
+};
+
 </script>
 </body>
 </html>
