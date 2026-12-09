@@ -757,51 +757,6 @@ opacity: .55;
 box-shadow: 0 0 0 1px #555,inset 0 1px 2px #000,0 1px 2px 1px #fff;
 }
 
-.device[data-finish="silver"] .wheel {
-background: radial-gradient(circle at 50% 75%,#ededed,#f6f6f6 76%);
-box-shadow: inset 0 0 0 1.5px #fff9,inset 0 2px 4px #fff,0 1px 3px #7775;
-}
-
-.device[data-finish="silver"] .wheel-key {
-color: #8d8d8d;
-text-shadow: 0 1px #fff9;
-}
-
-.device[data-finish="silver"] .wheel-key svg {
-filter: drop-shadow(0 1px 0 #fff9);
-}
-
-.device[data-finish="silver"] .wheel-key.pressed,.device[data-finish="silver"] .wheel-key:active {
-color: #777;
-text-shadow: 0 1px #fff6;
-}
-
-.device[data-finish="silver"] .center-key {
-background: radial-gradient(circle at 50% 78%,#e4e4e4,#dcdcdc 77%);
-box-shadow: inset 0 1px 3px #9995,0 0 0 1.5px #bdbdbd,0 1px 2px #fff;
-}
-
-.device[data-finish="silver"] .center-key:active,.device[data-finish="silver"] .center-key.pressed {
-box-shadow: inset 0 3px 8px #7776,inset 0 -1px 2px #fff,0 0 0 1.5px #bdbdbd;
-filter: none;
-}
-
-.device[data-finish="silver"] .wheel[data-press="menu"] {
-box-shadow: inset 0 0 0 1.5px #fff9,inset 0 6px 12px #7775,inset 0 -2px 3px #fff,0 1px 2px #7773;
-}
-
-.device[data-finish="silver"] .wheel[data-press="play"] {
-box-shadow: inset 0 0 0 1.5px #fff9,inset 0 -6px 12px #7775,inset 0 2px 3px #fff,0 1px 2px #7773;
-}
-
-.device[data-finish="silver"] .wheel[data-press="prev"] {
-box-shadow: inset 0 0 0 1.5px #fff9,inset 6px 0 12px #7775,inset -2px 0 3px #fff,0 1px 2px #7773;
-}
-
-.device[data-finish="silver"] .wheel[data-press="next"] {
-box-shadow: inset 0 0 0 1.5px #fff9,inset -6px 0 12px #7775,inset 2px 0 3px #fff,0 1px 2px #7773;
-}
-
 /* The LCD uses the sampled cover palette, independent of case and page colors. */
 
 .screen {
@@ -1409,11 +1364,11 @@ transition: background-color 480ms var(--ease-out);
 --case-hi: #f7f7f7;
 --case-mid: #dddddd;
 --case-low: #b1b1b1;
---wheel-mid: #ededed;
---wheel-edge: #f6f6f6;
---wheel-ink: #8d8d8d;
---center-mid: #e4e4e4;
---center-edge: #dcdcdc;
+--wheel-mid: #383939;
+--wheel-edge: #292a2a;
+--wheel-ink: #e1e1e1;
+--center-mid: #575858;
+--center-edge: #404141;
 }
 
 .device[data-finish]:not([data-finish="black"]):not([data-finish="silver"]) {
@@ -2160,7 +2115,7 @@ transition: opacity 180ms var(--ease-out);
 </div>
 </div>
 <div class="wheel" id="wheel" aria-label="Click wheel">
-<button class="wheel-key menu-key" id="menu" aria-label="Music menu" title="Music library (M)">MENU</button>
+<button class="wheel-key menu-key" id="menu" aria-label="Music menu" title="Music library (M)">MUSIC</button>
 <button class="wheel-key prev-key" id="prev" aria-label="Previous track or rewind" title="Previous / hold to rewind">
 <svg viewBox="0 0 32 32" aria-hidden="true">
 <path d="M4 6h4v20H4zm5 10L28 5v22z"/>
@@ -2443,16 +2398,14 @@ ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 const ranked = rankArtworkColors(pixels);
 if (!ranked.length) return null;
-// If the artwork contains only one color family, use it for both surfaces.
-// Never invent a second color or discard a real one because it covers a small area.
-return { finish: ranked[0], background: ranked[1] || ranked[0] };
+// Use only the most prevalent menu color for the case.
+// The page background is independent of artwork.
+return { finish: ranked[0] };
 }
 
 function applyArtTheme(theme) {
-for (const setting of ['finish', 'background']) {
-if (!themeOverrides.has(setting))
-setAppearance(setting, theme ? theme[setting] : manualAppearance[setting], false);
-}
+if (!themeOverrides.has('finish'))
+setAppearance('finish', theme ? theme.finish : manualAppearance.finish, false);
 }
 
 async function updatePalette(url) {
@@ -2505,7 +2458,7 @@ for (const b of document.querySelectorAll(`[data-setting="${setting}"]`))
 b.setAttribute('aria-pressed', String(b.dataset.value === value));
 if (!manual) return;
 manualAppearance[setting] = value;
-themeOverrides.add(setting);
+if (setting === 'finish') themeOverrides.add(setting);
 try {
 localStorage.setItem('ipod-' + setting, value);
 }
